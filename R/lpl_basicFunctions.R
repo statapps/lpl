@@ -66,19 +66,19 @@ K_func<-function(w, u, h, kernel = c("epanechnikov", "gaussian", "rectangular", 
   control = object$control
   h  = control$h
   kn = control$kernel
-  db = object$dbeta_w
+  db = as.matrix(object$dbeta_w)   # m x p1, one column per interaction term
   w  = object$w_est
 
-  q = length(db)
-  b1 = c(db[1],   db[1:(q-1)])
-  w1 = c( w[1],    w[1:(q-1)])
-  b2 = c(db[2:q], db[q])
-  w2 = c( w[2:q],  w[q])
+  q  = nrow(db)
+  i1 = c(1, 1:(q-1))   # previous point (first point repeated)
+  i2 = c(2:q, q)       # next point (last point repeated)
 
   f = function(x) { x^2*K_func(x, 0, 1, kn) }
   mu2 = integrate(f, -5, 5)$value
-  bw2 = (b2-b1)/(w2-w1)
+  ## numerical derivative of dbeta(w) for each column
+  bw2 = (db[i2, , drop = FALSE] - db[i1, , drop = FALSE])/(w[i2] - w[i1])
   bias = h^2*bw2*mu2/2
+  return(bias)
 }
 
 ### 02. Calculate S(k)_theta and S(k)_fai

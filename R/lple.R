@@ -152,5 +152,6 @@ plot.lple = function(x, ..., scale = c('original', 'transformed')) {
 asymSCB = function(h, kernel, conf.int = 0.95){
   dn = .dvn(h, kernel)
   pn = (dn + (log(2)-log(-log(conf.int)))*(-2*log(h))^-0.5)
+  return(pn)
 }
 

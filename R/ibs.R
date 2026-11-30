@@ -59,7 +59,8 @@ ibs.coxph = function(object, newdata = NULL, newy = NULL, ...) {
   hr  = exp(X%*%(object$coefficients))    ### hazard ratio = exp(linear predictor)
   HZ  = basehaz(object, centered = FALSE) ### to find the baseline cumhaz
   tau = max(HZ$time, Y[, 1])
-  chz = approxfun(c(0, HZ$time, tau), c(0, HZ$hazard, max(HZ$hazard)))
+  ## tau can equal the last time of HZ; ties = max avoids the 'collapsing to unique x' warning
+  chz = approxfun(c(0, HZ$time, tau), c(0, HZ$hazard, max(HZ$hazard)), ties = max)
   St  = exp(-hr %*% chz(Y[, 1]))
   return(ibs(Y, St))
 }
@@ -133,7 +134,7 @@ brierScore = function(object, St, tau) {
 
   Itau = ifelse(time>tau, 1, 0)
   G    = IPCW(y)
-  Gf   = approxfun(time, G)
+  Gf   = approxfun(time, G, ties = max)   # tied times have the same G
   Gtau = Gf(tau)
 
   bs   = (1-Itau)*(St)^2*status/G + Itau*(1-St)^2/Gtau
