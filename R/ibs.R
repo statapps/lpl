@@ -81,6 +81,8 @@ ibs.lple = function(object, newdata=NULL, newy = NULL, ...) {
   ## Matrix of survival function S(t) rows: subjects, columns: time
   ## where sf$risk = exp(beta(w)*z + g(w))
   S = exp(-sf$risk %*% t(sf$cumhaz))
+  ## sf$risk and sf$cumhaz are ordered by the survival time of newy, so sort newy the same way
+  newy = newy[order(newy[, 1]), ]
   time = newy[, 1]
   status = newy[, 2]
   n = length(time)
