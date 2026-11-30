@@ -9,7 +9,8 @@ ibs.default = function(object, ...) {
   ds = diff(c(0, tm))
   n  = length(tm)
   bs = rep(0, n)
-  for(i in 1:n) bs[i] = brierScore(y, rep(St[i], n), tm[i])
+  ## St[i] for every subject: nrow(y), not n (the number of unique times, smaller with ties)
+  for(i in 1:n) bs[i] = brierScore(y, rep(St[i], nrow(y)), tm[i])
   return(sum(bs*ds))
 }
 
@@ -41,7 +42,9 @@ ibs.Surv = function(object, survProb, ...) {
 ibs.coxph = function(object, newdata = NULL, newy = NULL, ...) {
   y = object$y
   if (is.null(newdata)) {
-    newdata = object$x
+    ## the design matrix is only kept with coxph(..., x = TRUE); otherwise rebuild it.
+    ## use [["x"]], since object$x partially matches object$xlevels for factors
+    newdata = if(is.null(object[["x"]])) model.matrix(object) else object[["x"]]
     newy = y
   }
   else if (is.null(newy))
@@ -52,12 +55,13 @@ ibs.coxph = function(object, newdata = NULL, newy = NULL, ...) {
   ### sort the newdata and newy for the IBS calculation    
   idx = order(newy[, 1])
   Y   = newy[idx, ]
-  X   = newdata[idx, ]
+  X   = as.matrix(newdata)[idx, , drop = FALSE]
 
   hr  = exp(X%*%(object$coefficients))    ### hazard ratio = exp(linear predictor)
   HZ  = basehaz(object, centered = FALSE) ### to find the baseline cumhaz
   tau = max(HZ$time, Y[, 1])
-  chz = approxfun(c(0, HZ$time, tau), c(0, HZ$hazard, max(HZ$hazard)))
+  ## tau can equal the last time of HZ; ties = max avoids the 'collapsing to unique x' warning
+  chz = approxfun(c(0, HZ$time, tau), c(0, HZ$hazard, max(HZ$hazard)), ties = max)
   St  = exp(-hr %*% chz(Y[, 1]))
   return(ibs(Y, St))
 }
@@ -68,6 +72,8 @@ ibs.lple = function(object, newdata=NULL, newy = NULL, ...) {
   y = object$y
   if (is.null(newdata)) {
     newdata = object$X
+    ## object$X holds the transformed w; predict() expects w on its original scale
+    if(!is.null(object$w_ecdf)) newdata[, ncol(newdata)] = object$w
     newy = y
   } else if(is.null(newy)) 
     stop("To calculate Brier score for newdata, newy cannot be NULL.")
@@ -79,6 +85,8 @@ ibs.lple = function(object, newdata=NULL, newy = NULL, ...) {
   ## Matrix of survival function S(t) rows: subjects, columns: time
   ## where sf$risk = exp(beta(w)*z + g(w))
   S = exp(-sf$risk %*% t(sf$cumhaz))
+  ## sf$risk and sf$cumhaz are ordered by the survival time of newy, so sort newy the same way
+  newy = newy[order(newy[, 1]), ]
   time = newy[, 1]
   status = newy[, 2]
   n = length(time)
@@ -127,7 +135,7 @@ brierScore = function(object, St, tau) {
 
   Itau = ifelse(time>tau, 1, 0)
   G    = IPCW(y)
-  Gf   = approxfun(time, G)
+  Gf   = approxfun(time, G, ties = max)   # tied times have the same G
   Gtau = Gf(tau)
 
   bs   = (1-Itau)*(St)^2*status/G + Itau*(1-St)^2/Gtau

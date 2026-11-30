@@ -1,5 +1,6 @@
 predict.lple = function(object, newdata, newy = NULL, ...) {
-  beta = object$beta_w
+  ## local coefficients of all covariates Z (not only the first p1)
+  beta = object$betaw[, 1:(ncol(object$X)-1), drop = FALSE]
   gw   = object$g_w
   w    = object$w_est
   
@@ -17,6 +18,8 @@ predict.lple = function(object, newdata, newy = NULL, ...) {
     p = ncol(X)
     n = nrow(X)
     nw = X[, p]
+    ## transform w of new data into (0, 1) with the ecdf of w used in the fit
+    if(!is.null(object$w_ecdf)) nw = object$w_ecdf(nw)
     Z = as.matrix(X[, -p])
 
     ### approximation beta(w) and g(w) for w where beta and g are not estimated
@@ -61,7 +64,8 @@ predict.lple = function(object, newdata, newy = NULL, ...) {
 ### baseline cumulative hazard function and martingale residuals for LPLE
 survfit.lple = function(formula, se.fit=TRUE, conf.int = .95, ...) {
   object = formula
-  beta = object$beta_w
+  ## local coefficients of all covariates Z (not only the first p1)
+  beta = object$betaw[, 1:(ncol(object$X)-1), drop = FALSE]
   gw   = object$g_w
   w    = object$w_est
   y    = object$y

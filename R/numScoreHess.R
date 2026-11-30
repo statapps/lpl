@@ -54,13 +54,16 @@ numHessian = function(func, theta, h = 0.0001, method = c("fast", "easy"), ...) 
       theta2[i] = theta[i] + h
       H[i, i] = (func(theta2, ...) - 2*f0 + func(theta1, ...))/h^2
     }
-    for(i in 1:(p-1)){
-      for(j in (i+1):p) {
-        theta1 = theta; theta2 = theta
-        theta1[i] = theta[i] - h; theta1[j] = theta[j] - h
-        theta2[i] = theta[i] + h; theta2[j] = theta[j] + h
-        H[i, j] = (func(theta2, ...) - 2*f0 + func(theta1, ...))/(2*h^2) - (H[i, i] + H[j, j])/2
-        H[j, i] = H[i, j]
+    ## off-diagonal terms, only when there is more than one parameter
+    if(p > 1) {
+      for(i in 1:(p-1)){
+        for(j in (i+1):p) {
+          theta1 = theta; theta2 = theta
+          theta1[i] = theta[i] - h; theta1[j] = theta[j] - h
+          theta2[i] = theta[i] + h; theta2[j] = theta[j] + h
+          H[i, j] = (func(theta2, ...) - 2*f0 + func(theta1, ...))/(2*h^2) - (H[i, i] + H[j, j])/2
+          H[j, i] = H[i, j]
+        }
       }
     }
   }

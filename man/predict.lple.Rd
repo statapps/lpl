@@ -16,7 +16,7 @@ Compute fitted values and prediction error for a model fitted by lple
 %- maybe also 'usage' for other objects documented here.
 \arguments{
   \item{object}{a model object from the lple fit}
-  \item{newdata}{optional new data at which to do predictions. If absent, predictions are for the dataframe used in the original fit}
+  \item{newdata}{optional new data at which to do predictions, with the biomarker w in the last column on its original scale (it is transformed with the empirical CDF of w from the original fit). If absent, predictions are for the dataframe used in the original fit}
   \item{newy}{optional new response data. Default is NULL}
   \item{type}{type of residuals, the default is a martingale residual}
   \item{...}{additional arguments affecting the predictions produced}

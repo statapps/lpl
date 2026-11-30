@@ -22,6 +22,7 @@ lple.default <- function(x, y, control, ...){
   fit = lple_fit(X, y, control)
   sd = fit$sd
   fit$w = w
+  fit$w_ecdf = gfn   # to transform w of new data in predict()
   fit$B = control$B
   fit$call <- match.call()
   class(fit) <- "lple"
@@ -151,5 +152,6 @@ plot.lple = function(x, ..., scale = c('original', 'transformed')) {
 asymSCB = function(h, kernel, conf.int = 0.95){
   dn = .dvn(h, kernel)
   pn = (dn + (log(2)-log(-log(conf.int)))*(-2*log(h))^-0.5)
+  return(pn)
 }
 

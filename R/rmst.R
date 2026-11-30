@@ -11,7 +11,8 @@ rmst.default = function(object, ...) {
 
 ### Restricted mean survival time based on a hazard (or cumulative hazard) function
 rmstFit = function(tau, h0 = NULL, H0 = function(x){x}) {
-  rms = integrate(psurv, 0, tau, h0=h0, H0 = H0, low.tail = FALSE)$value
+  ## H0 from a Cox model has a kink at every event time, so allow more subdivisions
+  rms = integrate(psurv, 0, tau, h0=h0, H0 = H0, low.tail = FALSE, subdivisions = 1000L)$value
   return(rms)
 }
 
@@ -23,20 +24,24 @@ rmst.coxph = function(object, newdata=NULL, linear.predictors = NULL, tau=NULL, 
   p    = length(beta)
 
   rmsfunlp = function(lp, tm, chz, tau) {
-    Ht = approxfun(tm, chz*exp(lp), rule = 2)
+    ## H(0) = 0, so S(t) = 1 before the first observed time
+    Ht = approxfun(c(0, tm), c(0, chz*exp(lp)), rule = 2)
     return(rmstFit(tau, H0 = Ht))
   }
 
+  if(is.null(tau)) tau = max(time)
   if(is.null(newdata)) {
     if(is.null(linear.predictors)) return(rmst(object$y, tau = tau))
     else return(sapply(linear.predictors, rmsfunlp, tm = time, chz = chaz, tau=tau))
   }
   if(!is.null(linear.predictors)) stop("Only one of the newdata or the linear.predictors can be non-null.")
-  if(is(newdata, "matrix") == FALSE) 
-    newdata =as.matrix(newdata, ncol = p)
-  else if (ncol(newdata) != p) stop("newdata must be a matrix with ", p, "columns.")
+  ## a vector is one subject (or, if p = 1, one subject per value)
+  if(is.null(dim(newdata))) {
+    if(length(newdata) %% p != 0) stop("length of newdata must be a multiple of ", p, ".")
+    newdata = matrix(newdata, ncol = p)
+  } else newdata = as.matrix(newdata)
+  if (ncol(newdata) != p) stop("newdata must be a matrix with ", p, " columns.")
 
-  if(is.null(tau)) tau = max(time)
   rmsfun = function(x, beta, tm, chz, tau) {
     #lp = sum(x*beta)
     return(rmsfunlp(sum(x*beta), tm, chz, tau))

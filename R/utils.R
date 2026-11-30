@@ -20,8 +20,8 @@ csv.matrix = function(x, digits = 4, ...) {
   }
   for(i in 1:n) {
     if(!is.null(rname)) cat(rname[i], ', ', sep = "")
-    for(j in 1:(p-1)) cat(x[i, j], ', ', sep = "")
-    cat(x[i, p], "\n")
+    ## paste() also works for a single column (1:(p-1) would be 1:0 when p = 1)
+    cat(paste(x[i, ], collapse = ", "), "\n")
   }
 }
 
@@ -51,7 +51,8 @@ csv.survfit = function(x, time = NULL, digits = 3, title = FALSE, ...) {
     #print(out1)
     p = nrow(out1)
     #print(p)
-    sv = out1[p, ]
+    ## before the first event time, S(t) = 1 with CI (1, 1)
+    sv = if(p > 0) out1[p, ] else c(0, 1, 1, 1)
     sv = round(sv, digits)
     #sv[1] = tx
     cat(round(sv[1], digits), ",", sv[2], ",", sv[3], ",", sv[4], "\n")
