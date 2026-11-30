@@ -1,8 +1,8 @@
 Package: lpl
 Type: Package
 Title: Local Partial Likelihood Estimation and Simultaneous Confidence Band
-Version: 0.15
-Date: 2026-08-29
+Version: 0.17
+Date: 2026-11-30
 Author: Bingshu E. Chen [aut, cre], Yicong Liu [aut], Siwei Zhang [aut], Teng Wen [aut], Wenyu Jiang [aut]
 Maintainer: Bingshu E. Chen <bingshu.chen@queensu.ca>
 Authors@R: c(person(given = c("Bingshu", "E."), family = "Chen", role = c("aut", "cre"), email = "bingshu.chen@queensu.ca"),
