@@ -41,7 +41,9 @@ ibs.Surv = function(object, survProb, ...) {
 ibs.coxph = function(object, newdata = NULL, newy = NULL, ...) {
   y = object$y
   if (is.null(newdata)) {
-    newdata = object$x
+    ## the design matrix is only kept with coxph(..., x = TRUE); otherwise rebuild it.
+    ## use [["x"]], since object$x partially matches object$xlevels for factors
+    newdata = if(is.null(object[["x"]])) model.matrix(object) else object[["x"]]
     newy = y
   }
   else if (is.null(newy))
@@ -52,7 +54,7 @@ ibs.coxph = function(object, newdata = NULL, newy = NULL, ...) {
   ### sort the newdata and newy for the IBS calculation    
   idx = order(newy[, 1])
   Y   = newy[idx, ]
-  X   = newdata[idx, ]
+  X   = as.matrix(newdata)[idx, , drop = FALSE]
 
   hr  = exp(X%*%(object$coefficients))    ### hazard ratio = exp(linear predictor)
   HZ  = basehaz(object, centered = FALSE) ### to find the baseline cumhaz
