@@ -29,14 +29,17 @@ dsurv = function(x, h0 = NULL, H0 = function(x){x}, log=FALSE) {
 }
 
 qsurv = function(p, h0 = NULL, H0 = function(x){x}, low.tail=TRUE) {
-  s01 = uniroot(function(x) psurv(x, h0, H0) - 0.01, c(0, 10), extendInt="upX")$root
-  s99 = uniroot(function(x) psurv(x, h0, H0) - 0.99, c(0, 10), extendInt="upX")$root
-  tx = seq(s01, s99, (s99-s01)/200)
   if(!low.tail) p = 1-p
+  ## grid from 0 to the largest requested quantile (at least the 99th percentile),
+  ## so that no quantile is truncated by the interpolation (rule = 2)
+  pmax = max(p[p < 1], 0.99)
+  s99 = uniroot(function(x) psurv(x, h0, H0) - pmax, c(0, 10), extendInt="upX", tol = 1e-10)$root
+  tx = seq(0, s99, length.out = 1001)
   Ht = psurv(tx, h0, H0, low.tail = FALSE, log.p = TRUE)
   
   #### .appxf(y=t, x=Ht, x0 = log(1-p))
   qx = .appxf(tx, Ht, log(1-p))
+  qx[p >= 1] = Inf
   return(qx)
 }
 
@@ -58,13 +61,12 @@ rcoxph= function(n, h0 = NULL, H0 = function(x){x}, lp = 0) {
 
   H.body = quote({ psurv(x, h0, H0, log.p = TRUE) })
 
-  u9 = quantile(u2, 0.99)
-  #print(u9)
-  t9 = try(uniroot(function(x) eval(H.body) - u9, c(0, 10), extendInt="upX")$root)
-  #print(t9)
+  ## grid up to the largest H0(T) so that no survival time is truncated
+  u9 = max(u2)
+  t9 = try(uniroot(function(x) eval(H.body) - u9, c(0, 10), extendInt="upX", tol = 1e-10)$root)
   if (is(t9, "try-error")) stop("Survival time too large, please check H(t) and lp.")
 
-  t0 = seq(0, t9, t9/200)
+  t0 = seq(0, t9, length.out = 1001)
   Ht = psurv(t0, h0, H0, log.p = TRUE)
   x  = .appxf(t0, Ht, u2)
   return(x)
