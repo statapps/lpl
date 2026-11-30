@@ -22,6 +22,7 @@ lple.default <- function(x, y, control, ...){
   fit = lple_fit(X, y, control)
   sd = fit$sd
   fit$w = w
+  fit$w_ecdf = gfn   # to transform w of new data in predict()
   fit$B = control$B
   fit$call <- match.call()
   class(fit) <- "lple"

@@ -18,6 +18,8 @@ predict.lple = function(object, newdata, newy = NULL, ...) {
     p = ncol(X)
     n = nrow(X)
     nw = X[, p]
+    ## transform w of new data into (0, 1) with the ecdf of w used in the fit
+    if(!is.null(object$w_ecdf)) nw = object$w_ecdf(nw)
     Z = as.matrix(X[, -p])
 
     ### approximation beta(w) and g(w) for w where beta and g are not estimated

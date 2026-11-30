@@ -68,6 +68,8 @@ ibs.lple = function(object, newdata=NULL, newy = NULL, ...) {
   y = object$y
   if (is.null(newdata)) {
     newdata = object$X
+    ## object$X holds the transformed w; predict() expects w on its original scale
+    if(!is.null(object$w_ecdf)) newdata[, ncol(newdata)] = object$w
     newy = y
   } else if(is.null(newy)) 
     stop("To calculate Brier score for newdata, newy cannot be NULL.")
