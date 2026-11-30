@@ -9,7 +9,8 @@ ibs.default = function(object, ...) {
   ds = diff(c(0, tm))
   n  = length(tm)
   bs = rep(0, n)
-  for(i in 1:n) bs[i] = brierScore(y, rep(St[i], n), tm[i])
+  ## St[i] for every subject: nrow(y), not n (the number of unique times, smaller with ties)
+  for(i in 1:n) bs[i] = brierScore(y, rep(St[i], nrow(y)), tm[i])
   return(sum(bs*ds))
 }
 
