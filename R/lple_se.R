@@ -70,7 +70,8 @@ lple_se = function(X, y, control, betaw, gw){
   p1 = control$p1
   n = nrow(X)
   p = ncol(X)
-  beta = as.matrix(betaw[, 1:p1], n, p1)
+  ## local coefficients of all covariates Z (not only the first p1)
+  beta = betaw[, 1:(p-1), drop = FALSE]
   nw = X[, p]
   nevent = y[, 2]
 
